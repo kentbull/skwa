@@ -1,14 +1,16 @@
 # Simple KERI for Web Auth (SKWA) Specification
 
+A lightweight, browser-compatible KERI implementation intended to support a traditional client and server AuthN/AuthZ style using a limited, single-key, transferable KERI AID node for the client and a full, heavyweight KERI node with an unlimited public KERI AID for the server.
+
 ## Limited Feature KERI Implementation
 
 The full featured KERI protocol is designed to support nearly every imaginable application that requires secure attribution at scale. As a result, a full featured implementation of KERI may be quite complex. The design principles of KERI are in order of priority security, performance, usability (convenience). Obviously KERI is security first always. Performance is second because it may be problematic to add performance features to a protocol design after the fact. But not all applications of KERI require performance. Some narrow applications may benefit from an implementation that sacrifices performance or other non-security feature for usability. In general a narrow application of KERI may not require all the features of KERI but those features that it does support must still be secure.
 
 ## Web Application Authentication and Authorization
 
-One such narrow or limited feature application is authentication of a client web browser to a web server running in the cloud to support an interactive web graphical user interface (Web GUI). Authentication in this sense means proving control of a transferable KERI AID  to a ReST endpoint on the server by signing a client HTTP request with the private key that is the current signing key for that AID. The authenticated request may also be used to authorize the server to perform some task on behalf of the controller of that identifier. The primary feature benefit of using a transferable KERI AID for the identifier is that the key-pair that controls the identifier is rotatable using KERI's pre-rotation mechanism. This provides a more secure key rotation mechanism than is provided by most if not all other web authentication mechanisms including WebAuthn.
+One such narrow or limited feature application is authentication of a client web browser to a web server running in the cloud to support an interactive web graphical user interface (Web GUI). Authentication in this sense means proving control of a transferable KERI AID to a ReST endpoint on the server by signing a client HTTP request with the private key that is the current signing key for that AID. The authenticated request may also be used to authorize the server to perform some task on behalf of the controller of that identifier. The primary feature benefit of using a transferable KERI AID for the identifier is that the key-pair that controls the identifier is rotatable using KERI's pre-rotation mechanism. This provides a more secure key rotation mechanism than is provided by most if not all other web authentication mechanisms including WebAuthn.
 
-SKWA basically just needs those features of KERI necessary for pre-rotation of single key-pair transferable identifiers. It is meant to support users who merely wish to interact with a web application for tasks that require user interaction.  SKWA is not intended to support interactions at scale by any given user on the client side. With SKWA a server may use a full KERI implementation to interact with a SKWA only client because SKWA is a proper subset of KERI. 
+SKWA basically just needs those features of KERI necessary for pre-rotation of single key-pair transferable identifiers. It is meant to support users who merely wish to interact with a web application for tasks that require user interaction.  SKWA is not intended to support interactions at scale by any given user on the client side. This means typical KERI interaction events would be handled by a server With SKWA a server may use a full KERI implementation to interact with a SKWA only client because SKWA is a proper subset of KERI. 
 
 To reiterate, SKWA is not meant for micro-service backends that support complex web applications nor is SKWA meant to support identifiers that directly issue verifiable credentials or multi-sig identifiers etc etc. It is only meant to support the AuthN/AuthZ of an interactive web application client with pre-rotation of its controlling key-pair.
 
@@ -17,31 +19,32 @@ One interactive web application task that SKWA is designed to support specifical
 
 ## Required Features of SKWA
 
-The required KERI features that a SKWA Node implementation must support are as follows:
+The required KERI features that a SKWA node implementation must support are as follows:
 
 - Events are standard KERI but with the limitations as defined below.  
 - Communication uses HTTP 1.1  
 - Browser nodes may use the Javascript IndexedDB API to store KELs  
-- Node identifier must be a KERI AID that is transferable, non-delegated, non-delegating, establishment only (no disputed IXN events), self-addressing, self-certifying, single-sig (one signing key-pair and one next pre-rotated key-pair),  with no-backers and uses only Ed25519 key-pairs for the current and next keys with a Blake3 for the the next key commitment.  
+- Node identifier must be a KERI AID that is transferable, non-delegated, non-delegating, establishment only (no disputed IXN events), self-addressing, self-certifying, single-sig (one signing key-pair and one next pre-rotated key-pair), with no-backers and uses only **Ed25519 key-pairs** for the current and next keys with a **Blake3** for the the next key commitment.  
 - All primitives use appropriate CESR encodings  
-- All request/response bodies are JSON  mime type is application/json.  
-- Signed request/response bodies Must provide the signature(s) with the KERI HTTP Signature header  (Signature header uses structured fields compliant with RFC-8941 (Structured Field Values for HTTP) [KERI HTTP Signature Header](https://hackmd.io/65pKx1mVTq6DQv7loF7_Dw)  
+- All request/response bodies are JSON MIME type is `application/json`.  
+- Signed request/response bodies must provide the signature(s) with the KERI HTTP Signature header (Signature header uses structured fields compliant with RFC-8941 (Structured Field Values for HTTP) [KERI HTTP Signature Header](https://hackmd.io/65pKx1mVTq6DQv7loF7_Dw)  
 - Key events request/response bodies must use JSON as the serialization type with corresponding version string and use KERI signature header for the attached signature(s).  
-- key event prior event digests must use Blake3  
+- Key event prior event digests must use Blake3  
 - Requests from client that convey KERI Key Events   
-- All requests must use KRAM (KERI Request Authentication Method) for reply attack protection. Essentially this means each request body includes a date time string field in ISO-8601 format that must be within an acceptable time window relative to the server's date time. The server may enhance replay attack prevention by requiring that all requests from a given client identifier have monotonically increasing datetimes that are within the server's window of acceptable date-times. [KRAM](https://hackmd.io/ZbVAbNK1SPyT90-oNwN_cw)  
-- All KERI events may be sent in non-streaming mode (i.e. recipients do not need a stream parser). Any attached data such as signatures must use an HTTP header (i.e. no attachments to events)  
+  - All requests must use KRAM (KERI Request Authentication Method) for reply attack protection. Essentially this means each request body includes a date time string field in ISO-8601 format that must be within an acceptable time window relative to the server's date time. The server may enhance replay attack prevention by requiring that all requests from a given client identifier have monotonically increasing datetimes that are within the server's window of acceptable date-times. [KRAM](https://hackmd.io/ZbVAbNK1SPyT90-oNwN_cw)  
+  - All KERI events may be sent in non-streaming mode (i.e. recipients do not need a stream parser). Any attached data such as signatures must use an HTTP header (i.e. no attachments to events)  
 - Escrow is not supported. This means all events must be in-order with all signatures provided in the Signature header. Any out-of-order or partially signed events may be discarded.   
 - Receipts on KERI events are not supported. The full event with all attached signatures must be sent.  
 - Anchors in events are not supported. The anchor field should be empty.  
 
 
 ## Operation Modes
-A SKWA node operates in one of two modes, duo and solo, both of which are a subset of KERI Direct Mode. Direct mode does not require witnesses or other backers. SKAW forbids backers on SKWA node identifiers, that is, they must have empty backer lists in all establishment events.
+
+A SKWA node operates in one of two modes, **duo** and **solo**, both of which are a subset of KERI Direct Mode. Direct mode does not require witnesses or other backers. SKWA forbids backers on SKWA node identifiers, that is, they must have *empty backer lists* in all establishment events.
 
 ### Duo Mode
 
-In duo mode the client and server each use a SKWA identifier for mutual authentication. Client requests are signed by the client node's SKWA identifier and server responses are signed by the server node's SKWA identifier. Some out-of-band mechanism is required to mutually establish the pair of identifiers for the duo mode connection by sharing with to each member in the duo. This is to prevent impostor or man-in-the-middle attacks on the connection.
+In **duo** mode the client and server each use a SKWA identifier for mutual authentication. Client requests are signed by the client node's SKWA identifier and server responses are signed by the server node's SKWA identifier. Some out-of-band mechanism is required to mutually establish the pair of identifiers for the duo mode connection by sharing with each member in the duo. This is to prevent impostor or man-in-the-middle attacks on the connection.
 
 For example, suppose a given user wants to spin up a cloud server and wants the server to only accept requests from a given client SKWA node identifier (AID) under the user's control. The user may do this by adding the client node's SKWA AID to a configuration file on the server. Later when the server is running it checks its configuration file and only processes requests if they are verifiably signed by the authoritative keys for that client node identifier. Likewise when configuring the server the user saves or copies the server's SKWA node identifier so that the client node may verify that it is interacting with the correct server and not some impostor or man-in-the middle.  
 
@@ -50,7 +53,7 @@ The server may employ a full featured implementation of KERI but must use only t
 
 ### Solo Mode
 
-In solo mode the server is either deemed by the client node to be fully secure with respect to client control and therefore does not need to be authenticated by the client or the server is deemed to be somewhat secure and needs to be authenticated by the client but may be authenticated with a non-transferable (ephemeral) KERI self-certifying identifier (non-rotating keys). Solo mode is predicated on the fact that server is under the control of the client either continuously or at least at boot up of the server process into protected memory. Therefore the server does need a transferable identifier with rotatable keys because the client may simply change the ephemeral identifier as needed at boot-up.
+In **solo** mode the server is either deemed by the client node to be fully secure with respect to client control and therefore does not need to be authenticated by the client or the server is deemed to be somewhat secure and needs to be authenticated by the client but may be authenticated with a non-transferable (ephemeral) KERI self-certifying identifier (non-rotating keys). Solo mode is predicated on the fact that server is under the control of the client either continuously or at least at boot up of the server process into protected memory. Therefore the server does need a transferable identifier with rotatable keys because the client may simply change the ephemeral identifier as needed at boot-up.
 
 To further elaborate, the server may be deemed fully (continuously) secure because the server never leaves the client's physical possession and the client also has a continuously protected local connection to the server. The server may be deemed somewhat secure if it was in the client's control at boot-up but may not be continuously in the client's control through out its run time. In this latter (somewhat secure) case, an ephemeral private key is entered into the server's memory at boot-up by the client. As long as the server runs it will be able to authenticate with its ephemeral ID. The client knows the ephemeral ID because the client provided it to the server at boot up. Should the server stop running then it will lose its ephemeral key and will no longer be able to authenticate to the client. 
 
@@ -80,7 +83,7 @@ Notwithstanding the foregoing, any use case that places the next private key in 
 
 ## SKWA Encrypted Communication
 
-The Ed25519 signature key-pair of the SKWA identifier may be converted to an X25519 encryption/decryption key=pair. Depending on the operation mode (solo, or duo) This enables encrypted messages to sent to or from a SKWA node using either Asymmetric encryption or a DH exchange to create a shared symmetric key. 
+The Ed25519 signature key-pair of the SKWA identifier may be converted to an X25519 encryption/decryption key=pair. Depending on the operation mode (solo, or duo) this enables encrypted messages to sent to or from a SKWA node using either Asymmetric encryption or a DH exchange to create a shared symmetric key. 
 The specific format of an encrypted message body may be ReST API dependent. A suggested approach is to use a JSON body with a designated field whose value is the encrypted data in either CESR or Base64 format. Other fields in the body can indicate the details of the encrypted field if not obvious from the context. Another approach would use the whole message body for the encrypted data with a mime-type of text/plain with a header (TBD) to provide the encryption suite and appropriate identifiers. 
 
 Currently CESR supports codes X25519 encrypted salts (16 byte) and seeds (32 byte). The type of seed is context dependent. Future CESR code for variable length encrypted data may be specified (one each for asymmetric encryption and symmetric encryption). 
